@@ -1,0 +1,46 @@
+version: '3.7'
+services: 
+
+  task-manager-redis:
+    container_name: task-manager-redis
+    image: redis:7.4-alpine 
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - task-manager-net
+  task-manager-pg:
+    container_name: task-manager-pg
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: docker
+      POSTGRES_PASSWORD: docker
+      POSTGRES_DB: task-manager
+    ports:
+      - 5432:5432
+    volumes:
+      - 'db:/var/lib/postgresql/data'
+    networks:
+      - task-manager-net
+  task-manager-server:
+    build: 
+      context: .
+    container_name: task-manager_server
+    ports:
+      - 3333:3333
+    environment:
+      - DATABASE_URL=postgresql://docker:docker@task-manager-pg:5432/task-manager
+      - REDIS_URL:"redis://redis:6379"
+    depends_on:
+      - task-manager-pg
+    networks:
+      - task-manager-net
+
+networks:
+    task-manager-net:
+      driver: bridge
+
+volumes:
+  db:
+  redis_data:
